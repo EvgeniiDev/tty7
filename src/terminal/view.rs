@@ -8135,9 +8135,17 @@ impl Render for TerminalView {
             // once the whole mouse dispatch has unwound.
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(|this, ev: &MouseDownEvent, _window, _cx| {
-                    this.context_menu_allowed =
+                cx.listener(|this, ev: &MouseDownEvent, _window, cx| {
+                    let allowed =
                         should_show_context_menu(this.mouse_mode(), ev.modifiers.shift);
+                    if allowed && !ev.modifiers.shift {
+                        if !this.copy_contextual(true, false, cx) {
+                            this.paste_from_clipboard(cx);
+                        }
+                        this.context_menu_allowed = false;
+                    } else {
+                        this.context_menu_allowed = allowed;
+                    }
                 }),
             )
             .drag_over::<ExternalPaths>(|s, _, _, cx| s.bg(cx.theme().drag_border.opacity(0.12)))
